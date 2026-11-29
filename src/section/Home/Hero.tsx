@@ -704,14 +704,10 @@ const Hero: FC = () => {
         </motion.div>
 
         {/* DESCRIPTION */}
-
-        <motion.p
-          variants={itemV}
-          className="mt-5 max-w-md cursor-default px-2 text-sm leading-relaxed text-gray-400 sm:mt-6 sm:px-0 sm:text-base"
-        >
+        <p className="mt-5 max-w-md cursor-default px-2 text-sm leading-relaxed text-gray-400 sm:mt-6 sm:px-0 sm:text-base">
           I build modern, scalable and beautiful web applications with clean UI,
           smooth UX, and performance-focused architectures.
-        </motion.p>
+        </p>
 
         {/* BUTTONS */}
 

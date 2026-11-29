@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import type { FC, MouseEvent, PointerEvent, ReactNode } from "react";
+import type { FC, MouseEvent } from "react";
 import {
   motion,
   AnimatePresence,
   useInView,
   useMotionValue,
   useReducedMotion,
-  useScroll,
   useSpring,
   useTransform,
   type MotionValue,
@@ -70,6 +69,12 @@ const popItem: Variants = {
     scale: 1,
     transition: { type: "spring", stiffness: 160, damping: 20 },
   },
+};
+
+// Buttons: a plain, short fade (no slide, no blur)
+const fadeIn: Variants = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { duration: 0.5, ease: "easeOut" } },
 };
 
 // Heading words slide up from behind a mask
@@ -336,53 +341,6 @@ const AnimatedBackground: FC<{
 );
 
 /* =========================================================
-   MAGNETIC WRAPPER
-   The child is pulled slightly toward the cursor, then springs back.
-========================================================= */
-
-const Magnetic: FC<{
-  children: ReactNode;
-  className?: string;
-  strength?: number;
-  reduceMotion: boolean;
-}> = ({ children, className = "", strength = 0.3, reduceMotion }) => {
-  const ref = useRef<HTMLDivElement | null>(null);
-
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-
-  const spring = { stiffness: 220, damping: 16, mass: 0.5 };
-  const x = useSpring(mx, spring);
-  const y = useSpring(my, spring);
-
-  const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (reduceMotion || e.pointerType !== "mouse") return;
-
-    const rect = e.currentTarget.getBoundingClientRect();
-
-    mx.set((e.clientX - (rect.left + rect.width / 2)) * strength);
-    my.set((e.clientY - (rect.top + rect.height / 2)) * strength);
-  };
-
-  const onLeave = () => {
-    mx.set(0);
-    my.set(0);
-  };
-
-  return (
-    <motion.div
-      ref={ref}
-      onPointerMove={onMove}
-      onPointerLeave={onLeave}
-      style={reduceMotion ? undefined : { x, y }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-};
-
-/* =========================================================
    HERO COMPONENT
 ========================================================= */
 const HEADING_WORDS = ["Hello,", "I'm"];
@@ -416,20 +374,6 @@ const Hero: FC = () => {
   const cursorOpacity = useSpring(mo, { stiffness: 300, damping: 30 });
   const px = useSpring(pxRaw, { stiffness: 90, damping: 20, mass: 0.8 });
   const py = useSpring(pyRaw, { stiffness: 90, damping: 20, mass: 0.8 });
-
-  /* =======================================================
-     SCROLL EFFECTS
-     Content drifts up and fades while the hero scrolls away,
-     and the "scroll" cue disappears once you start scrolling.
-  ======================================================= */
-  const { scrollYProgress, scrollY } = useScroll({
-    target: sectionRef,
-    offset: ["start start", "end start"],
-  });
-
-  const contentY = useTransform(scrollYProgress, [0, 1], [0, 90]);
-  const contentOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
-  const cueOpacity = useTransform(scrollY, [0, 140], [1, 0]);
 
   /* =======================================================
      MOUSE TRACKING
@@ -619,9 +563,6 @@ const Hero: FC = () => {
         variants={container}
         initial="hidden"
         animate="show"
-        style={
-          reduceMotion ? undefined : { y: contentY, opacity: contentOpacity }
-        }
       >
         {/* Status */}
         <motion.span
@@ -678,10 +619,7 @@ const Hero: FC = () => {
             </motion.span>
           </span>
 
-          <span
-            aria-hidden="true"
-            className="inline-block overflow-visible pb-1 align-bottom"
-          >
+          <span aria-hidden="true" className="inline-block overflow-visible pb-1 align-bottom">
             <motion.span
               variants={reduceMotion ? still : wordVariants}
               className="inline-block"
@@ -764,11 +702,11 @@ const Hero: FC = () => {
             BUTTONS (pulled toward the cursor, then spring back)
         ================================================= */}
         <motion.div
-          variants={itemV}
+          variants={reduceMotion ? still : fadeIn}
           className="mt-7 flex w-full max-w-sm flex-col gap-3 sm:mt-8 sm:max-w-none sm:flex-row sm:justify-center sm:gap-4"
         >
           {/* View Resume */}
-          <Magnetic reduceMotion={reduceMotion} className="w-full sm:w-auto">
+          <div className="w-full sm:w-auto">
             <motion.button
               type="button"
               onClick={() => setOpenPdf(true)}
@@ -787,10 +725,10 @@ const Hero: FC = () => {
               />
               <span className="relative z-10">View Resume</span>
             </motion.button>
-          </Magnetic>
+          </div>
 
           {/* Download */}
-          <Magnetic reduceMotion={reduceMotion} className="w-full sm:w-auto">
+          <div className="w-full sm:w-auto">
             <motion.a
               href="/resume.pdf"
               download="Ahad Resume.pdf"
@@ -809,17 +747,14 @@ const Hero: FC = () => {
                 className="relative z-10 transition-transform duration-300 group-hover:translate-y-0.5 group-hover:scale-110"
               />
             </motion.a>
-          </Magnetic>
+          </div>
         </motion.div>
       </motion.div>
 
       {/* ===================================================
-          SCROLL CUE (fades away once you start scrolling)
+          SCROLL CUE
       =================================================== */}
-      <motion.div
-        className="mt-10"
-        style={reduceMotion ? undefined : { opacity: cueOpacity }}
-      >
+      <div className="mt-10">
         <motion.button
           type="button"
           aria-label="Scroll down"
@@ -882,7 +817,7 @@ const Hero: FC = () => {
             <ChevronDown size={13} strokeWidth={1.8} />
           </motion.span>
         </motion.button>
-      </motion.div>
+      </div>
 
       {/* ===================================================
           PDF MODAL
@@ -952,9 +887,7 @@ const Hero: FC = () => {
                   type="button"
                   onClick={() => setOpenPdf(false)}
                   aria-label="Close resume preview"
-                  whileHover={
-                    reduceMotion ? undefined : { scale: 1.12, rotate: 90 }
-                  }
+                  whileHover={reduceMotion ? undefined : { scale: 1.12, rotate: 90 }}
                   whileTap={reduceMotion ? undefined : { scale: 0.9 }}
                   className="cursor-pointer rounded-full bg-black/80 p-2 text-white transition-colors hover:bg-black"
                 >

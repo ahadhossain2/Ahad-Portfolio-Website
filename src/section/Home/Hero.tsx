@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties, FC, MouseEvent, PointerEvent, ReactNode } from "react";
+import type { FC, MouseEvent, PointerEvent, ReactNode } from "react";
 import {
   motion,
   AnimatePresence,
+  useInView,
   useMotionValue,
   useReducedMotion,
   useScroll,
@@ -49,12 +50,10 @@ const item: Variants = {
   hidden: {
     opacity: 0,
     y: 24,
-    filter: "blur(6px)",
   },
   show: {
     opacity: 1,
     y: 0,
-    filter: "blur(0px)",
     transition: {
       duration: 0.7,
       ease: EASE,
@@ -225,6 +224,56 @@ const FloatingIcon: FC<{
   );
 };
 
+/**
+ * Soft glow that follows the cursor.
+ * It is a small pre-drawn gradient that is MOVED with a transform, so the
+ * browser never has to repaint a full-screen gradient on every mouse move.
+ */
+const CursorSpotlight: FC<{
+  x: MotionValue<number>;
+  y: MotionValue<number>;
+  opacity: MotionValue<number>;
+}> = ({ x, y, opacity }) => {
+  const left = useTransform(x, (v) => v - 280);
+  const top = useTransform(y, (v) => v - 280);
+
+  return (
+    <motion.div
+      style={{ x: left, y: top, opacity }}
+      className="absolute left-0 top-0 h-[560px] w-[560px] rounded-full will-change-transform [background:radial-gradient(closest-side,rgba(42,127,163,0.22),transparent)]"
+    />
+  );
+};
+
+/**
+ * Grid that lights up around the cursor.
+ * A fixed circular window moves with the cursor, and the bright grid inside it
+ * moves the opposite way, so the grid lines stay still on the page while only
+ * the window travels. Both are transforms, so there is no repaint.
+ */
+const CursorGrid: FC<{
+  x: MotionValue<number>;
+  y: MotionValue<number>;
+  opacity: MotionValue<number>;
+}> = ({ x, y, opacity }) => {
+  const winX = useTransform(x, (v) => v - 180);
+  const winY = useTransform(y, (v) => v - 180);
+  const gridX = useTransform(x, (v) => 180 - v);
+  const gridY = useTransform(y, (v) => 180 - v);
+
+  return (
+    <motion.div
+      style={{ x: winX, y: winY, opacity }}
+      className="absolute left-0 top-0 h-[360px] w-[360px] overflow-hidden will-change-transform [mask-image:radial-gradient(closest-side,black,transparent)] [-webkit-mask-image:radial-gradient(closest-side,black,transparent)]"
+    >
+      <motion.div
+        style={{ x: gridX, y: gridY }}
+        className="absolute left-0 top-0 h-[1400px] w-[2600px] [background-image:linear-gradient(rgba(42,127,163,0.55)_1px,transparent_1px),linear-gradient(90deg,rgba(42,127,163,0.55)_1px,transparent_1px)] [background-size:48px_48px]"
+      />
+    </motion.div>
+  );
+};
+
 /* =========================================================
    ANIMATED BACKGROUND
 ========================================================= */
@@ -232,8 +281,11 @@ const FloatingIcon: FC<{
 const AnimatedBackground: FC<{
   px: MotionValue<number>;
   py: MotionValue<number>;
+  cursorX: MotionValue<number>;
+  cursorY: MotionValue<number>;
+  cursorOpacity: MotionValue<number>;
   reduceMotion: boolean;
-}> = ({ px, py, reduceMotion }) => (
+}> = ({ px, py, cursorX, cursorY, cursorOpacity, reduceMotion }) => (
   <div
     aria-hidden="true"
     className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -245,7 +297,9 @@ const AnimatedBackground: FC<{
     <div className="absolute inset-0 opacity-[0.07] animate-grid-drift motion-reduce:animate-none [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
 
     {/* Cursor reactive grid */}
-    <div className="absolute inset-0 opacity-[var(--mo)] transition-opacity duration-500 [background-image:linear-gradient(rgba(42,127,163,0.55)_1px,transparent_1px),linear-gradient(90deg,rgba(42,127,163,0.55)_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(180px_circle_at_var(--mx)_var(--my),black,transparent)] [-webkit-mask-image:radial-gradient(180px_circle_at_var(--mx)_var(--my),black,transparent)]" />
+    {!reduceMotion && (
+      <CursorGrid x={cursorX} y={cursorY} opacity={cursorOpacity} />
+    )}
 
     {/* Aurora blob 1 */}
     <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[#2a7fa3]/30 blur-3xl animate-blob motion-reduce:animate-none sm:h-96 sm:w-96" />
@@ -257,7 +311,9 @@ const AnimatedBackground: FC<{
     <div className="absolute top-1/3 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-cyan-400/10 blur-3xl animate-blob motion-reduce:animate-none [animation-delay:-9s] sm:h-72 sm:w-72" />
 
     {/* Cursor spotlight */}
-    <div className="absolute inset-0 opacity-[var(--mo)] transition-opacity duration-500 [background:radial-gradient(420px_circle_at_var(--mx)_var(--my),rgba(42,127,163,0.22),transparent_65%)]" />
+    {!reduceMotion && (
+      <CursorSpotlight x={cursorX} y={cursorY} opacity={cursorOpacity} />
+    )}
 
     {/* Light beam */}
     <div className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/[0.04] to-transparent animate-beam motion-reduce:animate-none" />
@@ -339,6 +395,9 @@ const Hero: FC = () => {
 
   const sectionRef = useRef<HTMLElement>(null);
 
+  // Is the hero on screen? Looping background animations pause when it is not.
+  const inView = useInView(sectionRef, { margin: "100px" });
+
   /* =======================================================
      POINTER MOTION VALUES
      - mx / my  : pointer position inside the hero (px)
@@ -374,7 +433,36 @@ const Hero: FC = () => {
 
   /* =======================================================
      MOUSE TRACKING
+     Events are collapsed to one update per animation frame, and the
+     section's size/position is read once per frame (not per event).
   ======================================================= */
+  const frame = useRef<number | null>(null);
+  const lastPointer = useRef<{
+    x: number;
+    y: number;
+    clickable: boolean;
+  } | null>(null);
+
+  const flushPointer = () => {
+    frame.current = null;
+
+    const el = sectionRef.current;
+    const pointer = lastPointer.current;
+
+    if (!el || !pointer) return;
+
+    const rect = el.getBoundingClientRect();
+
+    const x = pointer.x - rect.left;
+    const y = pointer.y - rect.top;
+
+    mx.set(x);
+    my.set(y);
+    mo.set(pointer.clickable ? 0 : 1);
+    pxRaw.set((x / rect.width - 0.5) * 2);
+    pyRaw.set((y / rect.height - 0.5) * 2);
+  };
+
   const handleEnter = (e: MouseEvent<HTMLElement>) => {
     const el = sectionRef.current;
 
@@ -394,53 +482,37 @@ const Hero: FC = () => {
   };
 
   const handleMove = (e: MouseEvent<HTMLElement>) => {
-    const el = sectionRef.current;
+    if (reduceMotion) return;
 
-    if (!el || reduceMotion) {
-      return;
+    // Buttons, links and the scroll cue: the custom cursor fades out
+    const clickable = Boolean(
+      (e.target as HTMLElement).closest("button, a, [role='button']"),
+    );
+
+    lastPointer.current = { x: e.clientX, y: e.clientY, clickable };
+
+    if (frame.current === null) {
+      frame.current = requestAnimationFrame(flushPointer);
     }
-
-    const target = e.target as HTMLElement;
-
-    /*
-      Buttons, links and scroll cue:
-      - Native cursor-pointer
-      - Custom ring fades out
-    */
-    const clickable = Boolean(target.closest("button, a, [role='button']"));
-
-    const rect = el.getBoundingClientRect();
-
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-
-    const nx = (x / rect.width - 0.5) * 2;
-    const ny = (y / rect.height - 0.5) * 2;
-
-    // Motion values: custom cursor + icon parallax
-    mx.set(x);
-    my.set(y);
-    mo.set(clickable ? 0 : 1);
-    pxRaw.set(nx);
-    pyRaw.set(ny);
-
-    // CSS variables: reactive grid + spotlight in the background
-    el.style.setProperty("--mx", `${x}px`);
-    el.style.setProperty("--my", `${y}px`);
-    el.style.setProperty("--mo", clickable ? "0" : "1");
   };
 
   const handleLeave = () => {
-    const el = sectionRef.current;
-
-    if (!el) return;
+    if (frame.current !== null) {
+      cancelAnimationFrame(frame.current);
+      frame.current = null;
+    }
 
     mo.set(0);
     pxRaw.set(0);
     pyRaw.set(0);
-
-    el.style.setProperty("--mo", "0");
   };
+
+  useEffect(
+    () => () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+    },
+    [],
+  );
 
   /* =======================================================
      PDF MODAL
@@ -492,16 +564,27 @@ const Hero: FC = () => {
       className={`relative flex min-h-[720px] w-full items-center justify-center overflow-hidden bg-cover bg-center bg-no-repeat px-4 py-20 text-white sm:min-h-[820px] sm:px-6 sm:py-24 lg:min-h-[110dvh] lg:px-10 lg:py-16
       ${openPdf ? "" : "cursor-none"}
       `}
-      style={
-        {
-          backgroundImage: `url(${heroBg})`,
-          "--mx": "50%",
-          "--my": "40%",
-          "--mo": 0,
-        } as CSSProperties
-      }
+      // Looping animations pause while the hero is off-screen or the PDF is open
+      data-offscreen={inView && !openPdf ? "false" : "true"}
+      style={{ backgroundImage: `url(${heroBg})` }}
     >
-      <AnimatedBackground px={px} py={py} reduceMotion={reduceMotion} />
+      <style>{`
+        [data-offscreen="true"] .animate-blob,
+        [data-offscreen="true"] .animate-grid-drift,
+        [data-offscreen="true"] .animate-beam,
+        [data-offscreen="true"] .animate-float {
+          animation-play-state: paused !important;
+        }
+      `}</style>
+
+      <AnimatedBackground
+        px={px}
+        py={py}
+        cursorX={ringX}
+        cursorY={ringY}
+        cursorOpacity={cursorOpacity}
+        reduceMotion={reduceMotion}
+      />
 
       {/* ===================================================
           CUSTOM CURSOR
@@ -536,12 +619,14 @@ const Hero: FC = () => {
         variants={container}
         initial="hidden"
         animate="show"
-        style={reduceMotion ? undefined : { y: contentY, opacity: contentOpacity }}
+        style={
+          reduceMotion ? undefined : { y: contentY, opacity: contentOpacity }
+        }
       >
         {/* Status */}
         <motion.span
           variants={itemV}
-          className="mb-5 inline-flex max-w-full cursor-default items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-center text-[11px] text-gray-300 backdrop-blur-sm sm:mb-6 sm:px-4 sm:text-sm"
+          className="mb-5 inline-flex max-w-full cursor-default items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-center text-[11px] text-gray-300 sm:mb-6 sm:px-4 sm:text-sm"
         >
           <span className="relative flex h-2 w-2 shrink-0">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75 motion-reduce:animate-none" />
@@ -593,7 +678,10 @@ const Hero: FC = () => {
             </motion.span>
           </span>
 
-          <span aria-hidden="true" className="inline-block overflow-visible pb-1 align-bottom">
+          <span
+            aria-hidden="true"
+            className="inline-block overflow-visible pb-1 align-bottom"
+          >
             <motion.span
               variants={reduceMotion ? still : wordVariants}
               className="inline-block"
@@ -623,7 +711,7 @@ const Hero: FC = () => {
         {/* Terminal */}
         <motion.div
           variants={reduceMotion ? still : popItem}
-          className="mt-6 w-full max-w-md cursor-default overflow-hidden rounded-xl border border-white/10 bg-black/40 text-left shadow-xl shadow-black/30 backdrop-blur-md sm:mt-7"
+          className="mt-6 w-full max-w-md cursor-default overflow-hidden rounded-xl border border-white/10 bg-black/60 text-left shadow-xl shadow-black/30 sm:mt-7"
         >
           {/* Terminal header */}
           <div className="flex items-center gap-1.5 border-b border-white/10 bg-white/5 px-3 py-2">
@@ -756,7 +844,7 @@ const Hero: FC = () => {
           className="group absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 cursor-pointer flex-col items-center gap-2 rounded-full px-3 py-2 text-white/50 transition-colors duration-300 hover:text-white sm:bottom-6"
         >
           {/* Mouse / Scroll Capsule */}
-          <span className="relative flex h-10 w-6 items-start justify-center rounded-full border border-white/25 bg-white/[0.03] p-1 backdrop-blur-sm transition-all duration-300 group-hover:border-[#2a7fa3]/70 group-hover:bg-[#2a7fa3]/10 group-hover:shadow-[0_0_20px_rgba(42,127,163,0.2)]">
+          <span className="relative flex h-10 w-6 items-start justify-center rounded-full border border-white/25 bg-white/[0.03] p-1 transition-all duration-300 group-hover:border-[#2a7fa3]/70 group-hover:bg-[#2a7fa3]/10 group-hover:shadow-[0_0_20px_rgba(42,127,163,0.2)]">
             {/* Animated wheel */}
             <motion.span
               className="h-2 w-1 rounded-full bg-white/70 group-hover:bg-[#2a7fa3]"
@@ -864,7 +952,9 @@ const Hero: FC = () => {
                   type="button"
                   onClick={() => setOpenPdf(false)}
                   aria-label="Close resume preview"
-                  whileHover={reduceMotion ? undefined : { scale: 1.12, rotate: 90 }}
+                  whileHover={
+                    reduceMotion ? undefined : { scale: 1.12, rotate: 90 }
+                  }
                   whileTap={reduceMotion ? undefined : { scale: 0.9 }}
                   className="cursor-pointer rounded-full bg-black/80 p-2 text-white transition-colors hover:bg-black"
                 >

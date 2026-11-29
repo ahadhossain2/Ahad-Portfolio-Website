@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import { useEffect, useState, type SVGProps } from "react";
@@ -407,7 +405,7 @@ const Footer = () => {
         amount: 0.12,
       }}
       variants={reduceMotion ? still : footerContent}
-      className="relative isolate overflow-hidden bg-[#070d18] text-slate-200"
+      className="relative isolate overflow-hidden bg-[#070d18] text-slate-300"
     >
       {/* Background Glows */}
 
@@ -612,7 +610,7 @@ const Footer = () => {
 
               <motion.p
                 variants={reduceMotion ? still : signatureVariants}
-                className="mt-5 pr-3 text-2xl italic text-slate-300 sm:mt-6 sm:text-3xl"
+                className="mt-5 pr-3 text-2xl italic sm:mt-6 sm:text-3xl"
                 style={{
                   fontFamily: "'Mrs Saint Delafield', 'Segoe Script', cursive",
                 }}

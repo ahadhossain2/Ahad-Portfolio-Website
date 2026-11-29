@@ -2,13 +2,42 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/Agenda_logo-1.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>portfolio</title>
-    <script type="module" crossorigin src="/assets/index-UZvBgtul.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-Bn0_fFxO.css">
+    <title>ahad-dev</title>
+
+    <script>
+      (() => {
+        let theme = "system";
+
+        try {
+          const savedTheme = localStorage.getItem("theme");
+          if (
+            savedTheme === "light" ||
+            savedTheme === "system" ||
+            savedTheme === "dark"
+          ) {
+            theme = savedTheme;
+          }
+        } catch {
+          // Use the system preference when local storage is unavailable.
+        }
+
+        const isDark =
+          theme === "dark" ||
+          (theme === "system" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+
+        document.documentElement.classList.toggle("dark", isDark);
+        document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-sba-FLjD.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/createLucideIcon-C-bNdaTa.js">
+    <link rel="modulepreload" crossorigin href="/assets/proxy-CDOOYW_8.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-dZ2TQlny.css">
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"></div>
   </body>
 </html>

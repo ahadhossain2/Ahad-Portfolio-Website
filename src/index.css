@@ -16,13 +16,6 @@
   animation: gradient-x 4s ease infinite;
 }
 
-/* .hero-bg {
-    background: url('../src/assets/hero.png');
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-position: center;
-} */
-
 @theme {
   --animate-blob: blob 14s ease-in-out infinite;
   --animate-grid-drift: grid-drift 8s linear infinite;
@@ -169,8 +162,9 @@ html {
   scroll-padding-top: 90px;
 }
 
+/* clip (not hidden) so body does not become a second scroll container */
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Custom scrollbar */
@@ -192,17 +186,7 @@ body {
   background: #87c9e6;
 }
 
-/* Firefox */
-
 * {
   scrollbar-width: thin;
   scrollbar-color: #2a7fa3 transparent;
-}
-
-/* Respect accessibility settings */
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
 }

@@ -1,14 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import type { FC, MouseEvent } from "react";
+import type { FC } from "react";
 import {
   motion,
   AnimatePresence,
   useInView,
-  useMotionValue,
   useReducedMotion,
-  useSpring,
-  useTransform,
-  type MotionValue,
   type Variants,
 } from "framer-motion";
 import {
@@ -115,7 +111,6 @@ type FloatItem = {
   icon?: LucideIcon;
   glyph?: string;
   pos: string;
-  depth: number;
   delay: string;
   size?: number;
   hideOnMobile?: boolean;
@@ -125,34 +120,29 @@ const floaters: FloatItem[] = [
   {
     icon: Code2,
     pos: "top-[14%] left-[8%]",
-    depth: 28,
     delay: "0s",
     size: 30,
   },
   {
     glyph: "</>",
     pos: "top-[24%] right-[10%]",
-    depth: 22,
     delay: "-2s",
   },
   {
     icon: Terminal,
     pos: "bottom-[24%] left-[6%]",
-    depth: 34,
     delay: "-4s",
     size: 28,
   },
   {
     icon: Braces,
     pos: "bottom-[16%] right-[12%]",
-    depth: 26,
     delay: "-1s",
     size: 30,
   },
   {
     icon: GitBranch,
     pos: "top-[56%] right-[4%]",
-    depth: 38,
     delay: "-3s",
     size: 24,
     hideOnMobile: true,
@@ -160,7 +150,6 @@ const floaters: FloatItem[] = [
   {
     icon: Database,
     pos: "top-[8%] left-[38%]",
-    depth: 18,
     delay: "-5s",
     size: 22,
     hideOnMobile: true,
@@ -168,7 +157,6 @@ const floaters: FloatItem[] = [
   {
     icon: FileCode,
     pos: "bottom-[8%] left-[34%]",
-    depth: 20,
     delay: "-2.5s",
     size: 24,
     hideOnMobile: true,
@@ -176,21 +164,18 @@ const floaters: FloatItem[] = [
   {
     glyph: "{ }",
     pos: "top-[44%] left-[3%]",
-    depth: 30,
     delay: "-6s",
     hideOnMobile: true,
   },
   {
     glyph: "=>",
     pos: "bottom-[38%] right-[24%]",
-    depth: 24,
     delay: "-3.5s",
     hideOnMobile: true,
   },
   {
     icon: Cpu,
     pos: "top-[10%] right-[30%]",
-    depth: 16,
     delay: "-1.5s",
     size: 22,
     hideOnMobile: true,
@@ -204,14 +189,9 @@ const floaters: FloatItem[] = [
 const FloatingIcon: FC<{
   f: FloatItem;
   index: number;
-  px: MotionValue<number>;
-  py: MotionValue<number>;
   reduceMotion: boolean;
-}> = ({ f, index, px, py, reduceMotion }) => {
+}> = ({ f, index, reduceMotion }) => {
   const Icon = f.icon;
-
-  const x = useTransform(px, (v) => v * f.depth);
-  const y = useTransform(py, (v) => v * f.depth);
 
   return (
     <motion.div
@@ -221,9 +201,8 @@ const FloatingIcon: FC<{
         type: "spring",
         stiffness: 180,
         damping: 14,
-        delay: 0.6 + index * 0.08,
+        delay: reduceMotion ? 0 : 0.6 + index * 0.08,
       }}
-      style={reduceMotion ? undefined : { x, y }}
       className={`absolute ${f.pos} ${f.hideOnMobile ? "hidden md:block" : ""}`}
     >
       <div
@@ -243,64 +222,12 @@ const FloatingIcon: FC<{
 };
 
 /* =========================================================
-   CURSOR SPOTLIGHT
-========================================================= */
-
-const CursorSpotlight: FC<{
-  x: MotionValue<number>;
-  y: MotionValue<number>;
-  opacity: MotionValue<number>;
-}> = ({ x, y, opacity }) => {
-  const left = useTransform(x, (v) => v - 280);
-  const top = useTransform(y, (v) => v - 280);
-
-  return (
-    <motion.div
-      style={{ x: left, y: top, opacity }}
-      className="absolute left-0 top-0 h-[560px] w-[560px] rounded-full will-change-transform [background:radial-gradient(closest-side,rgba(42,127,163,0.22),transparent)]"
-    />
-  );
-};
-
-/* =========================================================
-   CURSOR GRID
-========================================================= */
-
-const CursorGrid: FC<{
-  x: MotionValue<number>;
-  y: MotionValue<number>;
-  opacity: MotionValue<number>;
-}> = ({ x, y, opacity }) => {
-  const winX = useTransform(x, (v) => v - 180);
-  const winY = useTransform(y, (v) => v - 180);
-  const gridX = useTransform(x, (v) => 180 - v);
-  const gridY = useTransform(y, (v) => 180 - v);
-
-  return (
-    <motion.div
-      style={{ x: winX, y: winY, opacity }}
-      className="absolute left-0 top-0 h-[360px] w-[360px] overflow-hidden will-change-transform [mask-image:radial-gradient(closest-side,black,transparent)] [-webkit-mask-image:radial-gradient(closest-side,black,transparent)]"
-    >
-      <motion.div
-        style={{ x: gridX, y: gridY }}
-        className="absolute left-0 top-0 h-[1400px] w-[2600px] [background-image:linear-gradient(rgba(42,127,163,0.55)_1px,transparent_1px),linear-gradient(90deg,rgba(42,127,163,0.55)_1px,transparent_1px)] [background-size:48px_48px]"
-      />
-    </motion.div>
-  );
-};
-
-/* =========================================================
    ANIMATED BACKGROUND
 ========================================================= */
 
 const AnimatedBackground: FC<{
-  px: MotionValue<number>;
-  py: MotionValue<number>;
-  cursorX: MotionValue<number>;
-  cursorY: MotionValue<number>;
-  cursorOpacity: MotionValue<number>;
   reduceMotion: boolean;
-}> = ({ px, py, cursorX, cursorY, cursorOpacity, reduceMotion }) => (
+}> = ({ reduceMotion }) => (
   <div
     aria-hidden="true"
     className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -311,11 +238,6 @@ const AnimatedBackground: FC<{
     {/* Background grid */}
     <div className="absolute inset-0 opacity-[0.07] animate-grid-drift motion-reduce:animate-none [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
 
-    {/* Cursor grid */}
-    {!reduceMotion && (
-      <CursorGrid x={cursorX} y={cursorY} opacity={cursorOpacity} />
-    )}
-
     {/* Aurora 1 */}
     <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[#2a7fa3]/30 blur-3xl animate-blob motion-reduce:animate-none sm:h-96 sm:w-96" />
 
@@ -325,24 +247,12 @@ const AnimatedBackground: FC<{
     {/* Aurora 3 */}
     <div className="absolute top-1/3 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-cyan-400/10 blur-3xl animate-blob motion-reduce:animate-none [animation-delay:-9s] sm:h-72 sm:w-72" />
 
-    {/* Cursor spotlight */}
-    {!reduceMotion && (
-      <CursorSpotlight x={cursorX} y={cursorY} opacity={cursorOpacity} />
-    )}
-
     {/* Light beam */}
     <div className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/[0.04] to-transparent animate-beam motion-reduce:animate-none" />
 
     {/* Floating icons */}
     {floaters.map((f, i) => (
-      <FloatingIcon
-        key={i}
-        f={f}
-        index={i}
-        px={px}
-        py={py}
-        reduceMotion={reduceMotion}
-      />
+      <FloatingIcon key={i} f={f} index={i} reduceMotion={reduceMotion} />
     ))}
 
     {/* Bottom fade */}
@@ -366,129 +276,9 @@ const Hero: FC = () => {
 
   const inView = useInView(sectionRef, { margin: "100px" });
 
-  /* POINTER MOTION */
-
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const mo = useMotionValue(0);
-  const pxRaw = useMotionValue(0);
-  const pyRaw = useMotionValue(0);
-
-  const ringX = useSpring(mx, {
-    stiffness: 260,
-    damping: 26,
-    mass: 0.5,
-  });
-
-  const ringY = useSpring(my, {
-    stiffness: 260,
-    damping: 26,
-    mass: 0.5,
-  });
-
-  const cursorOpacity = useSpring(mo, {
-    stiffness: 300,
-    damping: 30,
-  });
-
-  const px = useSpring(pxRaw, {
-    stiffness: 90,
-    damping: 20,
-    mass: 0.8,
-  });
-
-  const py = useSpring(pyRaw, {
-    stiffness: 90,
-    damping: 20,
-    mass: 0.8,
-  });
-
-  /* MOUSE TRACKING */
-
-  const frame = useRef<number | null>(null);
-
-  const lastPointer = useRef<{
-    x: number;
-    y: number;
-    clickable: boolean;
-  } | null>(null);
-
-  const flushPointer = () => {
-    frame.current = null;
-
-    const el = sectionRef.current;
-    const pointer = lastPointer.current;
-
-    if (!el || !pointer) return;
-
-    const rect = el.getBoundingClientRect();
-
-    const x = pointer.x - rect.left;
-    const y = pointer.y - rect.top;
-
-    mx.set(x);
-    my.set(y);
-    mo.set(pointer.clickable ? 0 : 1);
-
-    pxRaw.set((x / rect.width - 0.5) * 2);
-    pyRaw.set((y / rect.height - 0.5) * 2);
-  };
-
-  const handleEnter = (e: MouseEvent<HTMLElement>) => {
-    const el = sectionRef.current;
-
-    if (!el || reduceMotion) return;
-
-    const rect = el.getBoundingClientRect();
-
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-
-    mx.set(x);
-    my.set(y);
-
-    (ringX as unknown as { jump?: (v: number) => void }).jump?.(x);
-    (ringY as unknown as { jump?: (v: number) => void }).jump?.(y);
-  };
-
-  const handleMove = (e: MouseEvent<HTMLElement>) => {
-    if (reduceMotion) return;
-
-    const clickable = Boolean(
-      (e.target as HTMLElement).closest("button, a, [role='button']"),
-    );
-
-    lastPointer.current = {
-      x: e.clientX,
-      y: e.clientY,
-      clickable,
-    };
-
-    if (frame.current === null) {
-      frame.current = requestAnimationFrame(flushPointer);
-    }
-  };
-
-  const handleLeave = () => {
-    if (frame.current !== null) {
-      cancelAnimationFrame(frame.current);
-      frame.current = null;
-    }
-
-    mo.set(0);
-    pxRaw.set(0);
-    pyRaw.set(0);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (frame.current !== null) {
-        cancelAnimationFrame(frame.current);
-      }
-    };
-  }, []);
-
-  /* PDF MODAL */
+  /* =========================================================
+     PDF MODAL
+  ========================================================= */
 
   useEffect(() => {
     if (!openPdf) return;
@@ -513,7 +303,9 @@ const Hero: FC = () => {
     };
   }, [openPdf]);
 
-  /* BUTTON STYLE */
+  /* =========================================================
+     BUTTON STYLE
+  ========================================================= */
 
   const btnBase =
     "group relative inline-flex min-h-[48px] items-center justify-center " +
@@ -525,20 +317,42 @@ const Hero: FC = () => {
 
   const itemV = reduceMotion ? still : item;
 
+  /* =========================================================
+     SCROLL HANDLER
+  ========================================================= */
+
+  const handleScroll = () => {
+    const section = sectionRef.current;
+
+    if (!section) return;
+
+    const nextSectionTop =
+      section.getBoundingClientRect().bottom + window.scrollY;
+
+    window.scrollTo({
+      top: nextSectionTop,
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+  };
+
   return (
     <section
       ref={sectionRef}
-      onMouseEnter={handleEnter}
-      onMouseMove={handleMove}
-      onMouseLeave={handleLeave}
-      className={`relative flex min-h-[720px] w-full items-center justify-center overflow-hidden bg-cover bg-center bg-no-repeat px-4 py-20 text-white sm:min-h-[820px] sm:px-6 sm:py-24 lg:min-h-[110dvh] lg:px-10 lg:py-16 ${
-        openPdf ? "" : "cursor-none"
-      }`}
-      data-offscreen={inView && !openPdf ? "false" : "true"}
-      style={{
-        backgroundImage: `url(${heroBg})`,
-      }}
+      className="relative flex min-h-[720px] w-full items-center justify-center overflow-hidden bg-black px-4 py-20 text-white sm:min-h-[820px] sm:px-6 sm:py-24 lg:min-h-[110dvh] lg:px-10 lg:py-16"
+      data-offscreen={inView ? "false" : "true"}
     >
+      {/* HERO BACKGROUND IMAGE */}
+      <img
+        src={heroBg}
+        alt=""
+        aria-hidden="true"
+        fetchPriority="high"
+        loading="eager"
+        decoding="async"
+        className="absolute inset-0 h-full w-full object-cover object-center"
+      />
+
+      {/* Animation performance */}
       <style>{`
         [data-offscreen="true"] .animate-blob,
         [data-offscreen="true"] .animate-grid-drift,
@@ -548,40 +362,7 @@ const Hero: FC = () => {
         }
       `}</style>
 
-      <AnimatedBackground
-        px={px}
-        py={py}
-        cursorX={ringX}
-        cursorY={ringY}
-        cursorOpacity={cursorOpacity}
-        reduceMotion={reduceMotion}
-      />
-
-      {/* CUSTOM CURSOR */}
-
-      {!openPdf && !reduceMotion && (
-        <>
-          <motion.div
-            aria-hidden="true"
-            style={{
-              x: ringX,
-              y: ringY,
-              opacity: cursorOpacity,
-            }}
-            className="pointer-events-none absolute left-0 top-0 z-[100] -ml-[18px] -mt-[18px] h-9 w-9 rounded-full border border-[#2a7fa3] bg-[#2a7fa3]/10 [@media(pointer:coarse)]:hidden"
-          />
-
-          <motion.div
-            aria-hidden="true"
-            style={{
-              x: mx,
-              y: my,
-              opacity: cursorOpacity,
-            }}
-            className="pointer-events-none absolute left-0 top-0 z-[101] -ml-[3px] -mt-[3px] h-1.5 w-1.5 rounded-full bg-white [@media(pointer:coarse)]:hidden"
-          />
-        </>
-      )}
+      <AnimatedBackground reduceMotion={reduceMotion} />
 
       {/* MAIN CONTENT */}
 
@@ -685,25 +466,30 @@ const Hero: FC = () => {
             <p className="mt-1 min-h-[1.75rem] overflow-hidden whitespace-nowrap text-gray-100">
               <span className="text-[#2a7fa3]">&gt;</span>{" "}
               <span className="font-semibold">
-                <Typewriter
-                  words={[
-                    "Web Developer",
-                    "UI Designer",
-                    "Product Excellence Engineer",
-                  ]}
-                  loop
-                  cursor
-                  cursorStyle="▋"
-                  typeSpeed={80}
-                  deleteSpeed={50}
-                  delaySpeed={1500}
-                />
+                {reduceMotion ? (
+                  "Web Developer"
+                ) : (
+                  <Typewriter
+                    words={[
+                      "Web Developer",
+                      "UI Designer",
+                      "Product Excellence Engineer",
+                    ]}
+                    loop
+                    cursor
+                    cursorStyle="▋"
+                    typeSpeed={80}
+                    deleteSpeed={50}
+                    delaySpeed={1500}
+                  />
+                )}
               </span>
             </p>
           </div>
         </motion.div>
 
         {/* DESCRIPTION */}
+
         <p className="mt-5 max-w-md cursor-default px-2 text-sm leading-relaxed text-gray-400 sm:mt-6 sm:px-0 sm:text-base">
           I build modern, scalable and beautiful web applications with clean UI,
           smooth UX, and performance-focused architectures.
@@ -777,66 +563,59 @@ const Hero: FC = () => {
 
       {/* SCROLL CUE */}
 
-      <div className="mt-10">
-        <motion.button
-          type="button"
-          aria-label="Scroll down"
-          onClick={() => {
-            window.scrollTo({
-              top: sectionRef.current?.offsetHeight ?? 0,
-              behavior: reduceMotion ? "auto" : "smooth",
-            });
-          }}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            delay: 1.4,
-            duration: 0.6,
-          }}
-          className="group absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 cursor-pointer flex-col items-center gap-2 rounded-full px-3 py-2 text-white/50 transition-colors duration-300 hover:text-white sm:bottom-6"
-        >
-          {/* Mouse capsule */}
+      <motion.button
+        type="button"
+        aria-label="Scroll down"
+        onClick={handleScroll}
+        initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          delay: reduceMotion ? 0 : 1.4,
+          duration: 0.6,
+        }}
+        className="group absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 cursor-pointer flex-col items-center gap-2 rounded-full px-3 py-2 text-white/50 transition-colors duration-300 hover:text-white sm:bottom-6"
+      >
+        {/* Mouse capsule */}
 
-          <span className="relative flex h-10 w-6 items-start justify-center rounded-full border border-white/25 bg-white/[0.03] p-1 transition-all duration-300 group-hover:border-[#2a7fa3]/70 group-hover:bg-[#2a7fa3]/10 group-hover:shadow-[0_0_20px_rgba(42,127,163,0.2)]">
-            <motion.span
-              className="h-2 w-1 rounded-full bg-white/70 group-hover:bg-[#2a7fa3]"
-              animate={
-                reduceMotion
-                  ? undefined
-                  : {
-                      y: [0, 10, 0],
-                      opacity: [0.4, 1, 0.4],
-                    }
-              }
-              transition={{
-                duration: 1.6,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-            />
-          </span>
-
-          {/* Label */}
-
-          <span className="hidden text-[9px] font-medium uppercase tracking-[0.22em] text-white/40 transition-colors duration-300 group-hover:text-white/70 sm:block">
-            Scroll
-          </span>
-
-          {/* Arrow */}
-
+        <span className="relative flex h-10 w-6 items-start justify-center rounded-full border border-white/25 bg-white/[0.03] p-1 transition-all duration-300 group-hover:border-[#2a7fa3]/70 group-hover:bg-[#2a7fa3]/10 group-hover:shadow-[0_0_20px_rgba(42,127,163,0.2)]">
           <motion.span
-            animate={reduceMotion ? undefined : { y: [0, 3, 0] }}
+            className="h-2 w-1 rounded-full bg-white/70 group-hover:bg-[#2a7fa3]"
+            animate={
+              reduceMotion
+                ? undefined
+                : {
+                    y: [0, 10, 0],
+                    opacity: [0.4, 1, 0.4],
+                  }
+            }
             transition={{
-              duration: 1.4,
+              duration: 1.6,
               repeat: Infinity,
               ease: "easeInOut",
             }}
-            className="-mt-1 text-white/40 transition-colors duration-300 group-hover:text-[#2a7fa3]"
-          >
-            <ChevronDown size={13} strokeWidth={1.8} />
-          </motion.span>
-        </motion.button>
-      </div>
+          />
+        </span>
+
+        {/* Label */}
+
+        <span className="hidden text-[9px] font-medium uppercase tracking-[0.22em] text-white/40 transition-colors duration-300 group-hover:text-white/70 sm:block">
+          Scroll
+        </span>
+
+        {/* Arrow */}
+
+        <motion.span
+          animate={reduceMotion ? undefined : { y: [0, 3, 0] }}
+          transition={{
+            duration: 1.4,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+          className="-mt-1 text-white/40 transition-colors duration-300 group-hover:text-[#2a7fa3]"
+        >
+          <ChevronDown size={13} strokeWidth={1.8} />
+        </motion.span>
+      </motion.button>
 
       {/* PDF MODAL */}
 
@@ -884,10 +663,10 @@ const Hero: FC = () => {
               {/* MODAL CONTROLS */}
 
               <motion.div
-                initial={{ opacity: 0, y: -8 }}
+                initial={reduceMotion ? false : { opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{
-                  delay: 0.25,
+                  delay: reduceMotion ? 0 : 0.25,
                   duration: 0.3,
                 }}
                 className="absolute right-2 top-2 z-10 flex gap-2 sm:right-3 sm:top-3"
@@ -935,7 +714,7 @@ const Hero: FC = () => {
                   >
                     <motion.span
                       aria-hidden="true"
-                      animate={{ rotate: 360 }}
+                      animate={reduceMotion ? undefined : { rotate: 360 }}
                       transition={{
                         repeat: Infinity,
                         duration: 0.8,
@@ -950,7 +729,7 @@ const Hero: FC = () => {
               {/* PDF VIEWER */}
 
               <iframe
-                src="/Ahad-hossain-Resume.pdf"
+                src="/resume.pdf"
                 className="h-full w-full"
                 title="Resume PDF"
                 onLoad={() => setPdfLoaded(true)}

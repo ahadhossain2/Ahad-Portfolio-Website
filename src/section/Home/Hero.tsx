@@ -27,7 +27,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Typewriter } from "react-simple-typewriter";
-import heroBg from "../../assets/hero.png";
+import heroBg from "../../assets/hero.webp";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -565,7 +565,7 @@ const Hero: FC = () => {
         animate="show"
       >
         {/* Status */}
-        <motion.span
+        {/* <motion.span
           variants={itemV}
           className="mb-5 inline-flex max-w-full cursor-default items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-center text-[11px] text-gray-300 sm:mb-6 sm:px-4 sm:text-sm"
         >
@@ -574,7 +574,7 @@ const Hero: FC = () => {
             <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
           </span>
           Available for new opportunities
-        </motion.span>
+        </motion.span> */}
 
         {/* Greeting: words slide up, "Ahad" shimmers, the hand waves */}
         <motion.h1

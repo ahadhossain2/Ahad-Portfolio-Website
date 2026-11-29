@@ -1,3 +1,4 @@
+
 import React from "react";
 import type { IconType } from "react-icons";
 import {
@@ -15,7 +16,11 @@ import {
   SiVuedotjs,
 } from "react-icons/si";
 
-type Skill = { name: string; Icon: IconType; color: string };
+type Skill = {
+  name: string;
+  Icon: IconType;
+  color: string;
+};
 
 const skills: Skill[] = [
   { name: "Docker", Icon: SiDocker, color: "#2496ED" },
@@ -35,19 +40,34 @@ const skills: Skill[] = [
 const rowA = skills;
 const rowB = [...skills.slice(6), ...skills.slice(0, 6)];
 
-const Chip: React.FC<{ skill: Skill }> = ({ skill }) => (
-  <div className="group flex shrink-0 items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] py-2 pl-2 pr-5 backdrop-blur transition-colors hover:border-white/25 hover:bg-white/[0.08] cursor-pointer">
-    <span
-      className="flex h-10 w-10 items-center justify-center rounded-full"
-      style={{ backgroundColor: `${skill.color}22` }}
-    >
-      <skill.Icon size={20} color={skill.color} />
-    </span>
-    <span className="text-base font-medium text-slate-200 group-hover:text-white">
-      {skill.name}
-    </span>
-  </div>
-);
+/* ---------- Skill Chip ---------- */
+
+const Chip: React.FC<{ skill: Skill }> = ({ skill }) => {
+  const Icon = skill.Icon;
+
+  return (
+    <div className="group flex shrink-0 cursor-pointer items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] py-2 pl-2 pr-5 backdrop-blur transition-colors hover:border-white/25 hover:bg-white/[0.08]">
+      <span
+        aria-hidden="true"
+        className="flex h-10 w-10 items-center justify-center rounded-full"
+        style={{ backgroundColor: `${skill.color}22` }}
+      >
+        <Icon
+          size={20}
+          color={skill.color}
+          aria-hidden="true"
+          focusable="false"
+        />
+      </span>
+
+      <span className="text-base font-medium text-slate-200 group-hover:text-white">
+        {skill.name}
+      </span>
+    </div>
+  );
+};
+
+/* ---------- Marquee Row ---------- */
 
 const Row: React.FC<{
   items: Skill[];
@@ -78,10 +98,18 @@ const Row: React.FC<{
   </div>
 );
 
+/* ---------- Hero Bottom ---------- */
+
 const Herobottom = () => {
   return (
-    <section className="relative w-full overflow-hidden bg-slate-950 py-8">
-      <div className="pointer-events-none absolute left-1/2 top-1/2 h-48 w-[60%] -translate-x-1/2 -translate-y-1/2 rounded-full" />
+    <section
+      aria-label="Technologies and tools I work with"
+      className="relative w-full overflow-hidden bg-slate-950 py-8"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-48 w-[60%] -translate-x-1/2 -translate-y-1/2 rounded-full"
+      />
 
       <div className="relative flex flex-col gap-4">
         <Row items={rowA} duration={40} />
@@ -90,12 +118,22 @@ const Herobottom = () => {
 
       <style>{`
         @keyframes marquee {
-          from { transform: translateX(0); }
-          to   { transform: translateX(-50%); }
+          from {
+            transform: translateX(0);
+          }
+          to {
+            transform: translateX(-50%);
+          }
         }
-        .marquee-mask:hover .marquee-track { animation-play-state: paused; }
+
+        .marquee-mask:hover .marquee-track {
+          animation-play-state: paused;
+        }
+
         @media (prefers-reduced-motion: reduce) {
-          .marquee-track { animation: none !important; }
+          .marquee-track {
+            animation: none !important;
+          }
         }
       `}</style>
     </section>
